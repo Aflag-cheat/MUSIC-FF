@@ -1,5 +1,8 @@
-Flask==3.0.0
-httpx==0.27.0
-pycryptodome==3.20.0
-protobuf==4.25.3
-yt-dlp==2024.3.10
+
+Flask
+httpx
+pycryptodome
+protobuf
+google_play_scraper
+yt-dlp
+protobuf-decoder
