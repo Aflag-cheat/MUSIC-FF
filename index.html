@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>4FLAG BOT - Squad Joiner</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            height: 100vh; display: flex; justify-content: center; align-items: center; color: #fff;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px;
+            padding: 40px; width: 400px; text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.5);
+        }
+        h1 { font-size: 28px; margin-bottom: 10px; color: #ff0044; text-shadow: 0 0 10px rgba(255,0,68,0.5); }
+        p { font-size: 14px; color: #aaa; margin-bottom: 30px; }
+        input {
+            width: 100%; padding: 15px; margin-bottom: 20px;
+            background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px; color: #fff; font-size: 18px; text-align: center; letter-spacing: 2px;
+            outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: #ff0044; box-shadow: 0 0 15px rgba(255,0,68,0.3); }
+        button {
+            width: 100%; padding: 15px; background: #ff0044; border: none;
+            border-radius: 10px; color: #fff; font-size: 16px; font-weight: bold;
+            cursor: pointer; transition: 0.3s; text-transform: uppercase;
+        }
+        button:hover { background: #e6003d; box-shadow: 0 0 20px rgba(255,0,68,0.6); transform: translateY(-2px); }
+        button:disabled { background: #555; cursor: not-allowed; transform: none; box-shadow: none; }
+        .status { margin-top: 20px; font-size: 14px; font-weight: bold; min-height: 20px; }
+        .success { color: #00ff88; text-shadow: 0 0 10px rgba(0,255,136,0.5); }
+        .error { color: #ff3333; text-shadow: 0 0 10px rgba(255,51,51,0.5); }
+        .dev { margin-top: 25px; font-size: 12px; color: #666; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>4FLAG BOT</h1>
+        <p>Dkhel Team Code bach l'Bot ydkhel m3ak l'Squad</p>
+        
+        <input type="text" id="teamCode" placeholder="Team Code" maxlength="15">
+        
+        <button id="joinBtn" onclick="joinTeam()">Join Squad</button>
+        
+        <div id="status" class="status"></div>
+        <div class="dev">DEV: 4FLAG x CHEATS</div>
+    </div>
+
+    <script>
+        async function joinTeam() {
+            const teamCode = document.getElementById('teamCode').value.trim();
+            const btn = document.getElementById('joinBtn');
+            const status = document.getElementById('status');
+
+            if (!teamCode) {
+                status.innerText = "3mmer l'Team Code 3afak!";
+                status.className = "status error";
+                return;
+            }
+
+            // N-ch3lo l'Loading
+            btn.disabled = true;
+            btn.innerText = "Connecting...";
+            status.innerText = "Kan-tsna l'Bot ydkhel...";
+            status.className = "status";
+
+            try {
+                // N-sifto l'request l l'Python API dyalek (localhost:8000)
+                const response = await fetch('http://127.0.0.1:8000/join', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ team_code: teamCode })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    status.innerText = "L'Bot dkhel l'Squad s7i7! ✅";
+                    status.className = "status success";
+                } else {
+                    status.innerText = "L'Bot ma 9darch ydkhel. T2aked mn l'Team Code. ❌";
+                    status.className = "status error";
+                }
+            } catch (error) {
+                status.innerText = "Error: Ma l9itch l'API dyal Python. ✅ (T2aked l'file khdam)";
+                status.className = "status error";
+            }
+
+            // N-rje3o l'bouton
+            btn.disabled = false;
+            btn.innerText = "Join Squad";
+        }
+    </script>
+
+</body>
+</html>
