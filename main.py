@@ -795,7 +795,7 @@ class VoicePlayer:
             HELLXlog("VOICE", f"UDP: FATAL ERROR {type(e).__name__}: {e}")
         finally: udp.close()
 
-        async def _play_yt(self, url, lyrics=False):
+            async def _play_yt(self, url, lyrics=False):
         import subprocess, tempfile as _tmp, glob as _glob, hashlib
         self._current_url = url
         if self._udp_task and not self._udp_task.done():
