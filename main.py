@@ -796,71 +796,73 @@ class VoicePlayer:
         finally: udp.close()
 
     async def _play_yt(self, url, lyrics=False):
-        import subprocess, tempfile as _tmp, glob as _glob, hashlib
-        self._current_url = url
-        if self._udp_task and not self._udp_task.done():
-            self._udp_task.cancel(); await asyncio.sleep(0.3)
+    import subprocess, tempfile as _tmp, glob as _glob, hashlib
+    self._current_url = url
+    if self._udp_task and not self._udp_task.done():
+        self._udp_task.cancel(); await asyncio.sleep(0.3)
+    if not self._voice_ip or not self._voice_port:
+        await self._send_chat_message("[FF0000][b][i]جاري تجهيز الصوت...[/i][/b]")
+        deadline = asyncio.get_running_loop().time() + 20.0
+        while (not self._voice_ip or not self._voice_port) and asyncio.get_running_loop().time() < deadline:
+            await asyncio.sleep(0.25)
         if not self._voice_ip or not self._voice_port:
-            await self._send_chat_message("[FF0000][b][i]جاري تجهيز الصوت...[/i][/b]")
-            deadline = asyncio.get_running_loop().time() + 20.0
-            while (not self._voice_ip or not self._voice_port) and asyncio.get_running_loop().time() < deadline:
-                await asyncio.sleep(0.25)
-            if not self._voice_ip or not self._voice_port:
-                await self._send_chat_message("[FF0000][b][i]فشل الاتصال الصوتي[/i][/b]"); return
-        vid_match = re.search(r'[?&]v=([\w-]{11})', url)
-        cache_key = vid_match.group(1) if vid_match else hashlib.md5(url.encode()).hexdigest()[:16]
-        cache_file = os.path.join(_CACHE_DIR, f"{cache_key}.opus")
-        volume_val = self._volume / 100.0
+            await self._send_chat_message("[FF0000][b][i]فشل الاتصال الصوتي[/i][/b]"); return
+    vid_match = re.search(r'[?&]v=([\w-]{11})', url)
+    cache_key = vid_match.group(1) if vid_match else hashlib.md5(url.encode()).hexdigest()[:16]
+    cache_file = os.path.join(_CACHE_DIR, f"{cache_key}.opus")
+    volume_val = self._volume / 100.0
 
-        def _encode():
-            if os.path.exists(cache_file) and os.path.getsize(cache_file) > 1000:
-                HELLXlog("VOICE", f"Cache hit: {cache_file}")
-                return open(cache_file, 'rb').read()
-            raw_path = _tmp.mktemp()
-            ffmpeg_path = _ffmpeg_executable()
-            subprocess.run([*_yt_dlp_command(), "-x", "--audio-format", "wav",
-    "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
-    "-o", raw_path + ".%(ext)s", "--no-playlist",
-    "--concurrent-fragments", "8", "--http-chunk-size", "10M",
-    "--no-warnings", "--no-check-certificate", url], # <--- Hna
-    check=True, capture_output=True, text=True)
-            matches = _glob.glob(raw_path + ".*")
-            if not matches: raise Exception("yt-dlp produced no output file")
-            raw_file = matches[0]
-            wav_path = _tmp.mktemp(suffix='.wav')
-            subprocess.run([_ffmpeg_executable(), "-loglevel", "quiet", "-y", "-threads", "0",
-                "-i", raw_file, "-ar", "16000", "-ac", "1",
-                "-af", f"volume={volume_val},loudnorm=I=-16:TP=-1.5:LRA=11", wav_path], check=True)
-            try: os.unlink(raw_file)
+    def _encode():
+        if os.path.exists(cache_file) and os.path.getsize(cache_file) > 1000:
+            HELLXlog("VOICE", f"Cache hit: {cache_file}")
+            return open(cache_file, 'rb').read()
+        raw_path = _tmp.mktemp()
+        ffmpeg_path = _ffmpeg_executable()
+        subprocess.run([*_yt_dlp_command(), "-x", "--audio-format", "wav",
+            "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
+            "-o", raw_path + ".%(ext)s", "--no-playlist",
+            "--concurrent-fragments", "8", "--http-chunk-size", "10M",
+            "--no-warnings", "--no-check-certificate",
+            "--compat-options", "no-check-certificates", # <--- ZID HAD
+            "--extractor-args", "youtube:player_client=web_safari", # <--- ZID HAD
+            url], check=True, capture_output=True, text=True)
+        matches = _glob.glob(raw_path + ".*")
+        if not matches: raise Exception("yt-dlp produced no output file")
+        raw_file = matches[0]
+        wav_path = _tmp.mktemp(suffix='.wav')
+        subprocess.run([_ffmpeg_executable(), "-loglevel", "quiet", "-y", "-threads", "0",
+            "-i", raw_file, "-ar", "16000", "-ac", "1",
+            "-af", f"volume={volume_val},loudnorm=I=-16:TP=-1.5:LRA=11", wav_path], check=True)
+        try: os.unlink(raw_file)
+        except: pass
+        ogg_path = _tmp.mktemp(suffix='.opus')
+        subprocess.run([_ffmpeg_executable(), "-loglevel", "error", "-y", "-threads", "0",
+            "-i", wav_path, "-c:a", "libopus", "-application", "voip",
+            "-b:a", "96000", "-vbr", "off",
+            "-frame_duration", "20", "-ar", "16000", "-ac", "1",
+            "-f", "ogg", ogg_path], check=True)
+        data = open(ogg_path, 'rb').read()
+        try:
+            with open(cache_file, 'wb') as cf: cf.write(data)
+        except: pass
+        for p in (wav_path, ogg_path):
+            try: os.unlink(p)
             except: pass
-            ogg_path = _tmp.mktemp(suffix='.opus')
-            subprocess.run([_ffmpeg_executable(), "-loglevel", "error", "-y", "-threads", "0",
-                "-i", wav_path, "-c:a", "libopus", "-application", "voip",
-                "-b:a", "96000", "-vbr", "off",
-                "-frame_duration", "20", "-ar", "16000", "-ac", "1",
-                "-f", "ogg", ogg_path], check=True)
-            data = open(ogg_path, 'rb').read()
-            try:
-                with open(cache_file, 'wb') as cf: cf.write(data)
-            except: pass
-            for p in (wav_path, ogg_path):
-                try: os.unlink(p)
-                except: pass
-            return data
+        return data
 
-        loop = asyncio.get_event_loop()
-        try: ogg_data = await loop.run_in_executor(None, _encode)
-        except Exception as e:
-            await self._send_chat_message(f"[FF0000][b][i]Download failed: {str(e)[:60]}[/i][/b]"); return
-        await self._send_chat_message(
-            f"[FF0000][b][i]NOW PLAYING[/i][/b]\n"
-            f"[00BFFF][b][i]{self._track_title[:45]}[/i][/b]\n"
-            f"[FF0000][b][i]{self._track_channel[:30]}[/i][/b]")
-        self._current_ogg = ogg_data
-        self._track_total_frames = len(list(_ogg_opus_frames_bytes(ogg_data)))
-        self._track_current_frame = 0
-        self._udp_task = asyncio.create_task(
-            self._voice_udp_loop(self._voice_ip, self._voice_port, ogg_data=ogg_data))
+    loop = asyncio.get_event_loop()
+    try: ogg_data = await loop.run_in_executor(None, _encode)
+    except Exception as e:
+        await self._send_chat_message(f"[FF0000][b][i]Download failed: {str(e)[:60]}[/i][/b]"); return
+    await self._send_chat_message(
+        f"[FF0000][b][i]NOW PLAYING[/i][/b]\n"
+        f"[00BFFF][b][i]{self._track_title[:45]}[/i][/b]\n"
+        f"[FF0000][b][i]{self._track_channel[:30]}[/i][/b]")
+    self._current_ogg = ogg_data
+    self._track_total_frames = len(list(_ogg_opus_frames_bytes(ogg_data)))
+    self._track_current_frame = 0
+    self._udp_task = asyncio.create_task(
+        self._voice_udp_loop(self._voice_ip, self._voice_port, ogg_data=ogg_data))
 
 
 def _pb_varint(n):
@@ -1141,7 +1143,9 @@ def _fmt(sec):
 def _ytdl_search(query, n=1):
     import yt_dlp
     opts = {"quiet": True, "skip_download": True, "extract_flat": True,
-            "noplaylist": True, "no_warnings": True, "nocheckcertificate": True}
+            "noplaylist": True, "no_warnings": True, "nocheckcertificate": True,
+            "compat_options": ["no-check-certificates"], # <--- ZID HAD
+            "extractor_args": {"youtube": ["player_client=web_safari"]}} # <--- ZID HAD
     with yt_dlp.YoutubeDL(opts) as ydl:
         if query.startswith(("http://", "https://")):
             info = ydl.extract_info(query, download=False)
