@@ -817,12 +817,12 @@ class VoicePlayer:
                 return open(cache_file, 'rb').read()
             raw_path = _tmp.mktemp()
             ffmpeg_path = _ffmpeg_executable()
-            subprocess.run([*_yt_dlp_command(), "-x", "--audio-format", "wav",
-                "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
-                "-o", raw_path + ".%(ext)s", "--no-playlist",
-                "--concurrent-fragments", "8", "--http-chunk-size", "10M",
-                "--no-warnings", "--no-check-certificate", url],
-                check=True, capture_output=True, text=True)
+           subprocess.run([*_yt_dlp_command(), "-x", "--audio-format", "wav",
+    "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
+    "-o", raw_path + ".%(ext)s", "--no-playlist",
+    "--concurrent-fragments", "8", "--http-chunk-size", "10M",
+    "--no-warnings", "--no-check-certificate", url], # <--- Hna
+    check=True, capture_output=True, text=True)
             matches = _glob.glob(raw_path + ".*")
             if not matches: raise Exception("yt-dlp produced no output file")
             raw_file = matches[0]
