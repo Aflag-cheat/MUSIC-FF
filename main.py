@@ -1,15 +1,14 @@
 import os, re, sys, json, time, uuid, random, struct, shutil, asyncio, logging, threading
 from datetime import datetime
-from flask_cors import CORS
+
 import httpx
-from flask import Flask, request, jsonify, render_template_string
+from flask import Flask, request, jsonify
 from google_play_scraper import app as play_scraper
 from protobuf_decoder.protobuf_decoder import Parser
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 from Pb2 import MajoRLoGinrEs_pb2, MajoRLoGinrEq_pb2, PorTs_pb2
-import ssl
-ssl._create_default_https_context = ssl._create_unverified_context
+
 DEV_NAME = "4FLAG x CHEATS"
 
 logging.basicConfig(format='%(asctime)s - %(levelname)s - %(message)s', level=logging.INFO)
@@ -795,7 +794,7 @@ class VoicePlayer:
             HELLXlog("VOICE", f"UDP: FATAL ERROR {type(e).__name__}: {e}")
         finally: udp.close()
 
-            async def _play_yt(self, url, lyrics=False):
+    async def _play_yt(self, url, lyrics=False):
         import subprocess, tempfile as _tmp, glob as _glob, hashlib
         self._current_url = url
         if self._udp_task and not self._udp_task.done():
@@ -822,10 +821,8 @@ class VoicePlayer:
                 "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
                 "-o", raw_path + ".%(ext)s", "--no-playlist",
                 "--concurrent-fragments", "8", "--http-chunk-size", "10M",
-                "--no-warnings", "--no-check-certificate",
-                "--compat-options", "no-check-certificates",
-                "--extractor-args", "youtube:player_client=web_safari",
-                url], check=True, capture_output=True, text=True)
+                "--no-warnings", "--no-check-certificate", url],
+                check=True, capture_output=True, text=True)
             matches = _glob.glob(raw_path + ".*")
             if not matches: raise Exception("yt-dlp produced no output file")
             raw_file = matches[0]
@@ -1143,9 +1140,7 @@ def _fmt(sec):
 def _ytdl_search(query, n=1):
     import yt_dlp
     opts = {"quiet": True, "skip_download": True, "extract_flat": True,
-            "noplaylist": True, "no_warnings": True, "nocheckcertificate": True,
-            "compat_options": ["no-check-certificates"], # <--- ZID HAD
-            "extractor_args": {"youtube": ["player_client=web_safari"]}} # <--- ZID HAD
+            "noplaylist": True, "no_warnings": True, "nocheckcertificate": True}
     with yt_dlp.YoutubeDL(opts) as ydl:
         if query.startswith(("http://", "https://")):
             info = ydl.extract_info(query, download=False)
@@ -1328,15 +1323,16 @@ class SquadBot:
 
     async def handle_command(self, message, sender_uid=None):
         msg = message.strip()
-        if not msg.startswith("/"): return
+        if msg.startswith("/") and not msg.startswith("//"): msg = "@" + msg[1:]
+        if not msg.startswith("@"): return
         parts = msg.split(); cmd = parts[0].lower(); args = parts[1:]
         try:
-            if cmd in ("/voice", "/play"):
+            if cmd in ("@voice", "@play"):
                 if not args: return
                 await self._play_query(" ".join(args))
-            elif cmd == "/stop": await self._stop()
-            elif cmd == "/help": await self.say(HELP_TEXT)
-            elif cmd == "/leave":
+            elif cmd == "@stop": await self._stop()
+            elif cmd == "@help": await self.say(HELP_TEXT)
+            elif cmd == "@leave":
                 await self.say("[FF0000][b][i]إلى اللقاء[/i][/b]")
                 await asyncio.sleep(1)
                 if self.persistent: await self.leave()
@@ -1378,7 +1374,7 @@ class SquadBot:
                 f"[FF0000][b][i]تم إيقاف التشغيل[/i][/b]\n"
                 f"[00BFFF][b][i]{v._track_title}[/i][/b]")
         else:
-            await self.say("[FF0000][b][i]ما في شي شغال[/i][/b]")
+            await self.say("[FF0000][b][i]TA7AJA MAKHDAMA BAX TWEGFHA   [/i][/b]")
 
     async def close(self):
         if self.closed: return
@@ -1477,30 +1473,18 @@ account_pool = AccountPool()
 async def run_join(team_code):
     team_code = team_code.strip()
     if not team_code.isdigit(): return False
-    
     bot = await account_pool.wait_for_account()
     if not bot: return False
-
-    # ═══ Ila kan deja f squad, khassek ykhroj 9bel ma ydkhel l jdid ═══
-    if getattr(bot, "in_team", False):
-        print(f"[BOT] Leaving current squad...")
-        await bot.leave()
-        await asyncio.sleep(1.5) # Sber chwiya bach y-sali l'khrouj
-        print(f"[BOT] Left squad. Ready for new code.")
-
-    # Daba kaydkhel l squad jdid
-    print(f"[BOT] Joining new squad: {team_code}")
+    if getattr(bot, "in_team", False): return True
     joined = await bot.join(team_code)
-    
-    if not joined: 
-        return False
-        
+    if not joined: return False
     await asyncio.sleep(2)
-    print(f"[BOT] SUCCESS JOINED TO {team_code}")
+    print(f"SUCCESS JOINED TO {team_code}")
     return True
 
+
 app = Flask(__name__)
-CORS(app)
+
 HTML_CONTENT = """
 <!DOCTYPE html>
 <html lang="en">
@@ -1510,8 +1494,8 @@ HTML_CONTENT = """
     <title>4FLAG BOT - Squad Joiner</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
-        body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); height: 100vh; display: flex; justify-content: center; align-items: center; color: #fff; }
-        .container { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 40px; width: 400px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
+        body { background: linear-gradient(135deg, #0f0c29, #302b63, #24243e); min-height: 100vh; display: flex; justify-content: center; align-items: center; color: #fff; padding: 20px; }
+        .container { background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px; padding: 40px; width: 100%; max-width: 400px; text-align: center; box-shadow: 0 15px 35px rgba(0,0,0,0.5); }
         h1 { font-size: 28px; margin-bottom: 10px; color: #ff0044; text-shadow: 0 0 10px rgba(255,0,68,0.5); }
         p { font-size: 14px; color: #aaa; margin-bottom: 30px; }
         input { width: 100%; padding: 15px; margin-bottom: 20px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; color: #fff; font-size: 18px; text-align: center; letter-spacing: 2px; outline: none; transition: 0.3s; }
@@ -1552,7 +1536,6 @@ HTML_CONTENT = """
             status.className = "status";
             
             try {
-                // Hna l'request ghadi ymchi l nfs l'server (bla CORS)
                 const response = await fetch('/join', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -1581,6 +1564,8 @@ HTML_CONTENT = """
 </html>
 """
 
+app = Flask(__name__)
+
 @app.route("/")
 def index():
     return render_template_string(HTML_CONTENT)
@@ -1590,24 +1575,31 @@ def join():
     team_code = (request.args.get("team_code", "") if request.method == "GET"
                  else (request.get_json(silent=True) or {}).get("team_code", ""))
     if not team_code:
-        return jsonify({"success": False, "message": "Failed",
-                        "team_code": team_code, "DEV": DEV_NAME}), 400
+        return jsonify({"success": False, "message": "Failed", "team_code": team_code, "DEV": DEV_NAME}), 400
     try:
         success = async_loop.run(run_join(team_code))
     except Exception as e:
         log.exception("join error")
-        return jsonify({"success": False, "message": "Failed",
-                        "team_code": team_code, "DEV": DEV_NAME}), 500
+        return jsonify({"success": False, "message": "Failed", "team_code": team_code, "DEV": DEV_NAME}), 500
     if success:
-        return jsonify({"success": True, "message": "Done",
-                        "team_code": team_code, "DEV": DEV_NAME}), 200
-    return jsonify({"success": False, "message": "Failed",
-                    "team_code": team_code, "DEV": DEV_NAME}), 502
+        return jsonify({"success": True, "message": "Done", "team_code": team_code, "DEV": DEV_NAME}), 200
+    return jsonify({"success": False, "message": "Failed", "team_code": team_code, "DEV": DEV_NAME}), 502
 
+# ── Startup hook bach y-load accounts mn accs.txt ──
+_boot_done = False
+def _boot():
+    global _boot_done
+    if _boot_done: return
+    _boot_done = True
+    try:
+        async_loop.run(account_pool.load_and_connect())
+    except Exception as e:
+        log.error(f"boot error: {e}")
+
+@app.before_request
+def _init():
+    _boot()
 
 if __name__ == "__main__":
-    async_loop.run(account_pool.load_and_connect())
-    
-    # Railway kay3ti l'port f l'environment variable. Hna kaykhdem b nfs l'port li 3tak.
     port = int(os.environ.get("PORT", 8000))
     app.run(host="0.0.0.0", port=port, threaded=True)
