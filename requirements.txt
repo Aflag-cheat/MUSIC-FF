@@ -10,5 +10,5 @@ imageio-ffmpeg
 Flask==3.0.0
 httpx==0.27.0
 pycryptodome==3.20.0
-protobuf==3.20.3
+protobuf
 yt-dlp==2024.3.10
