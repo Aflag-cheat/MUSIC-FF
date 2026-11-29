@@ -2,7 +2,7 @@ import os, re, sys, json, time, uuid, random, struct, shutil, asyncio, logging, 
 from datetime import datetime
 
 import httpx
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, render_template_string
 from google_play_scraper import app as play_scraper
 from protobuf_decoder.protobuf_decoder import Parser
 from Crypto.Cipher import AES
@@ -1585,21 +1585,30 @@ def join():
         return jsonify({"success": True, "message": "Done", "team_code": team_code, "DEV": DEV_NAME}), 200
     return jsonify({"success": False, "message": "Failed", "team_code": team_code, "DEV": DEV_NAME}), 502
 
-# ── Startup hook bach y-load accounts mn accs.txt ──
-_boot_done = False
-def _boot():
-    global _boot_done
-    if _boot_done: return
-    _boot_done = True
+# ==============================================================================
+# BOOT SYSTEM (L'JEDID)
+# Kanbda l'loading f Background Thread bach l'server mayt3tlch w mayti7ch 500
+# ==============================================================================
+_boot_started = False
+def _boot_bg():
+    global _boot_started
+    if _boot_started: return
+    _boot_started = True
+    log.info("Starting background boot (accounts loading)...")
     try:
         async_loop.run(account_pool.load_and_connect())
+        log.info("Accounts loaded successfully.")
     except Exception as e:
-        log.error(f"boot error: {e}")
+        log.error(f"Boot error: {e}")
 
 @app.before_request
 def _init():
-    _boot()
+    # Kanbdaw l'boot ghir mara wa7da f l'awal
+    global _boot_started
+    if not _boot_started:
+        threading.Thread(target=_boot_bg, daemon=True).start()
 
 if __name__ == "__main__":
+    # Railway kay3ti port f os.environ
     port = int(os.environ.get("PORT", 8000))
     app.run(host="0.0.0.0", port=port, threaded=True)
