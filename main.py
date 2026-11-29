@@ -8,7 +8,8 @@ from protobuf_decoder.protobuf_decoder import Parser
 from Crypto.Cipher import AES
 from Crypto.Util.Padding import pad, unpad
 from Pb2 import MajoRLoGinrEs_pb2, MajoRLoGinrEq_pb2, PorTs_pb2
-
+import ssl
+ssl._create_default_https_context = ssl._create_unverified_context
 DEV_NAME = "4FLAG x CHEATS"
 
 logging.basicConfig(format='%(asctime)s - %(levelname)s - %(message)s', level=logging.INFO)
@@ -818,11 +819,11 @@ class VoicePlayer:
             raw_path = _tmp.mktemp()
             ffmpeg_path = _ffmpeg_executable()
             subprocess.run([*_yt_dlp_command(), "-x", "--audio-format", "wav",
-                "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
-                "-o", raw_path + ".%(ext)s", "--no-playlist",
-                "--concurrent-fragments", "8", "--http-chunk-size", "10M",
-                "--no-warnings", "--no-check-certificate", url],
-                check=True, capture_output=True, text=True)
+    "--audio-quality", "0", "--ffmpeg-location", ffmpeg_path,
+    "-o", raw_path + ".%(ext)s", "--no-playlist",
+    "--concurrent-fragments", "8", "--http-chunk-size", "10M",
+    "--no-warnings", "--no-check-certificate", url], # <--- Hna
+    check=True, capture_output=True, text=True)
             matches = _glob.glob(raw_path + ".*")
             if not matches: raise Exception("yt-dlp produced no output file")
             raw_file = matches[0]
