@@ -812,7 +812,7 @@ class VoicePlayer:
     cache_file = os.path.join(_CACHE_DIR, f"{cache_key}.opus")
     volume_val = self._volume / 100.0
 
-    def _encode():
+       def _encode():
         if os.path.exists(cache_file) and os.path.getsize(cache_file) > 1000:
             HELLXlog("VOICE", f"Cache hit: {cache_file}")
             return open(cache_file, 'rb').read()
@@ -823,8 +823,8 @@ class VoicePlayer:
             "-o", raw_path + ".%(ext)s", "--no-playlist",
             "--concurrent-fragments", "8", "--http-chunk-size", "10M",
             "--no-warnings", "--no-check-certificate",
-            "--compat-options", "no-check-certificates", # <--- ZID HAD
-            "--extractor-args", "youtube:player_client=web_safari", # <--- ZID HAD
+            "--compat-options", "no-check-certificates",
+            "--extractor-args", "youtube:player_client=web_safari",
             url], check=True, capture_output=True, text=True)
         matches = _glob.glob(raw_path + ".*")
         if not matches: raise Exception("yt-dlp produced no output file")
