@@ -3,7 +3,7 @@ httpx
 google-play-scraper
 protobuf-decoder
 pycryptodome
-yt-dlp
+yt-dlp --upgrade
 aiohttp
 flask-cors
 protobuf
