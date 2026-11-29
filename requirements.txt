@@ -5,3 +5,4 @@ protobuf-decoder
 pycryptodome
 yt-dlp
 aiohttp
+flask-cors
