@@ -1,6 +1,6 @@
 import os, re, sys, json, time, uuid, random, struct, shutil, asyncio, logging, threading
 from datetime import datetime
-
+from flask_cors import CORS
 import httpx
 from flask import Flask, request, jsonify, render_template_string
 from google_play_scraper import app as play_scraper
@@ -1495,7 +1495,7 @@ async def run_join(team_code):
     return True
 
 app = Flask(__name__)
-
+CORS(app)
 HTML_CONTENT = """
 <!DOCTYPE html>
 <html lang="en">
