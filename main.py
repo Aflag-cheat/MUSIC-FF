@@ -1602,4 +1602,7 @@ def join():
 
 if __name__ == "__main__":
     async_loop.run(account_pool.load_and_connect())
-    app.run(host="0.0.0.0", port=8000, threaded=True)
+    
+    # Railway kay3ti l'port f l'environment variable. Hna kaykhdem b nfs l'port li 3tak.
+    port = int(os.environ.get("PORT", 8000))
+    app.run(host="0.0.0.0", port=port, threaded=True)
