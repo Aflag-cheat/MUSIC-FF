@@ -6,3 +6,4 @@ pycryptodome
 yt-dlp
 aiohttp
 flask-cors
+protobuf
