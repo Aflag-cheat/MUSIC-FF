@@ -6,3 +6,4 @@ protobuf
 google_play_scraper
 yt-dlp
 protobuf-decoder
+flask-cors
